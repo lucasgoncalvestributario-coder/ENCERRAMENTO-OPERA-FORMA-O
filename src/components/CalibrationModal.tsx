@@ -96,6 +96,11 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
     if (isOpen) {
       setDraftConfig(JSON.parse(JSON.stringify(currentConfig)));
       setValidationWarning(null);
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = originalOverflow;
+      };
     }
   }, [isOpen, currentConfig]);
 
@@ -281,7 +286,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-200 overflow-y-auto overscroll-contain">
       {/* Toast Notification: Saved */}
       {saveSuccessToast && (
         <div className="fixed top-6 z-[100] flex items-center gap-3 bg-emerald-500 text-black px-6 py-3 rounded-2xl shadow-2xl font-black text-sm tracking-wide animate-in slide-in-from-top-4 duration-200">
@@ -496,7 +501,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
           {/* ===============================================================
               RIGHT: NUMERIC PRECISION CONTROLS PANEL
               =============================================================== */}
-          <div className="w-full lg:w-[460px] bg-zinc-950 p-6 flex flex-col justify-between overflow-y-auto border-t lg:border-t-0 lg:border-l border-zinc-800">
+          <div className="w-full lg:w-[460px] bg-zinc-950 p-4 sm:p-6 flex flex-col justify-between overflow-y-auto overscroll-contain touch-pan-y border-t lg:border-t-0 lg:border-l border-zinc-800">
             <div>
               {/* Tab Navigation (Media Cut, City, Date, Transfer) */}
               <div className="flex items-center p-1 bg-zinc-900 rounded-2xl border border-zinc-800 mb-6">
