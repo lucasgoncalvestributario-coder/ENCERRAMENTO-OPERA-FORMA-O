@@ -695,7 +695,8 @@ export default function App() {
       <ProcessingModal
         isOpen={isProcessing}
         progress={processProgress}
-        stepText={processStepText}
+        currentStepText={processStepText}
+        mediaType={mediaType}
       />
 
       {/* Export Result Modal with "BAIXAR HOMENAGEM" and "EDITAR" */}

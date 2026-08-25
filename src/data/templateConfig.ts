@@ -136,9 +136,10 @@ export function sanitizeCalibrationConfig(input: any): TemplateCalibrationConfig
 export async function fetchGlobalCalibration(): Promise<TemplateCalibrationConfig> {
   try {
     const res = await fetch('/api/calibration');
-    if (res.ok) {
+    const contentType = res.headers.get('content-type') || '';
+    if (res.ok && contentType.includes('application/json')) {
       const data = await res.json();
-      if (data && (data.cityCluster || data.location) && data.media) {
+      if (data && (data.city || data.cityCluster || data.location) && data.media) {
         const sanitized = sanitizeCalibrationConfig(data);
         localStorage.setItem(STORAGE_KEY_CALIBRATION, JSON.stringify(sanitized));
         return sanitized;

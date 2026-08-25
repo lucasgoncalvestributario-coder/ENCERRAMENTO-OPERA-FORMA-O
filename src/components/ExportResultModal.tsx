@@ -130,7 +130,6 @@ export const ExportResultModal: React.FC<ExportResultModalProps> = ({
               HOMENAGEM GERADA COM SUCESSO!
             </h2>
             <p className="text-xs sm:text-sm text-amber-300 font-semibold mt-0.5">
-              {resultData.nomeFormando ? `${resultData.nomeFormando} • ` : ''}
               {resultData.cidadeNome} • {resultData.displayDate}
             </p>
           </div>
