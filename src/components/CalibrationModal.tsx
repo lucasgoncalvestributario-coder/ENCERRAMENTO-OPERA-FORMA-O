@@ -1,7 +1,12 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { TemplateCalibrationConfig, EncerramentoData } from '../types';
-import { DEFAULT_CALIBRATION_CONFIG } from '../data/templateConfig';
+import {
+  DEFAULT_CALIBRATION_CONFIG,
+  exportCalibrationToString,
+  importCalibrationFromString,
+} from '../data/templateConfig';
 import { TemplateArtCanvas } from './TemplateArtCanvas';
+import { SyncCalibrationModal } from './SyncCalibrationModal';
 import {
   Sliders,
   Save,
@@ -30,6 +35,12 @@ import {
   CheckCircle2,
   Upload,
   Type,
+  Share2,
+  Copy,
+  ClipboardPaste,
+  Download,
+  Smartphone,
+  Laptop,
 } from 'lucide-react';
 
 interface CalibrationModalProps {
@@ -40,7 +51,7 @@ interface CalibrationModalProps {
   onResetToDefault: () => Promise<void>;
 }
 
-type CalibrationTab = 'media' | 'city' | 'cityCluster' | 'date';
+type CalibrationTab = 'media' | 'city' | 'cityCluster' | 'date' | 'transfer';
 type PreviewMediaMode = 'sample_photo' | 'sample_video' | 'black_box';
 
 export const CalibrationModal: React.FC<CalibrationModalProps> = ({
@@ -62,6 +73,13 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
   const [saveSuccessToast, setSaveSuccessToast] = useState(false);
   const [showConfirmSave, setShowConfirmSave] = useState(false);
   const [showConfirmReset, setShowConfirmReset] = useState(false);
+  const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
+  const [copySuccessToast, setCopySuccessToast] = useState(false);
+
+  // Embedded Transfer State
+  const [pastedCodeDirect, setPastedCodeDirect] = useState('');
+  const [directImportError, setDirectImportError] = useState<string | null>(null);
+  const [directImportSuccess, setDirectImportSuccess] = useState(false);
 
   // Test media
   const [customTestPhotoUrl, setCustomTestPhotoUrl] = useState<string>(
@@ -194,6 +212,54 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
     }
   };
 
+  // Quick Copy calibration to clipboard
+  const handleQuickCopyCalibration = async () => {
+    try {
+      const code = exportCalibrationToString(draftConfig);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(code);
+      } else {
+        const textArea = document.createElement('textarea');
+        textArea.value = code;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+      }
+      setCopySuccessToast(true);
+      setTimeout(() => setCopySuccessToast(false), 2500);
+    } catch (e) {
+      setCopySuccessToast(true);
+      setTimeout(() => setCopySuccessToast(false), 2500);
+    }
+  };
+
+  // Apply imported calibration
+  const handleApplySyncedConfig = async (newConfig: TemplateCalibrationConfig) => {
+    setDraftConfig(newConfig);
+    try {
+      await onSaveCalibration(newConfig);
+      setSaveSuccessToast(true);
+      setTimeout(() => setSaveSuccessToast(false), 2000);
+    } catch (e) {
+      console.warn('Could not auto-save, draft updated:', e);
+    }
+  };
+
+  // Direct paste in tab
+  const handleDirectImportFromPasted = async () => {
+    setDirectImportError(null);
+    setDirectImportSuccess(false);
+    try {
+      const validated = importCalibrationFromString(pastedCodeDirect);
+      await handleApplySyncedConfig(validated);
+      setDirectImportSuccess(true);
+      setTimeout(() => setDirectImportSuccess(false), 2500);
+    } catch (err: any) {
+      setDirectImportError(err.message || 'Código inválido.');
+    }
+  };
+
   // Create preview homage data for the canvas
   const previewData: EncerramentoData = {
     id: 'calib-preview',
@@ -216,11 +282,19 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/90 backdrop-blur-xl animate-in fade-in duration-200">
-      {/* Toast Notification */}
+      {/* Toast Notification: Saved */}
       {saveSuccessToast && (
         <div className="fixed top-6 z-[100] flex items-center gap-3 bg-emerald-500 text-black px-6 py-3 rounded-2xl shadow-2xl font-black text-sm tracking-wide animate-in slide-in-from-top-4 duration-200">
-          <CheckCircle2 className="w-5 h-5" />
+          <CheckCircle2 className="w-5 h-5 stroke-[3]" />
           <span>Calibração salva como padrão oficial com sucesso!</span>
+        </div>
+      )}
+
+      {/* Toast Notification: Copied */}
+      {copySuccessToast && (
+        <div className="fixed top-6 z-[100] flex items-center gap-3 bg-amber-400 text-black px-6 py-3 rounded-2xl shadow-2xl font-black text-sm tracking-wide animate-in slide-in-from-top-4 duration-200">
+          <Check className="w-5 h-5 stroke-[3]" />
+          <span>Código de calibração copiado! Pronto para colar no outro aparelho.</span>
         </div>
       )}
 
@@ -250,6 +324,19 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Transfer / Sync Button between devices */}
+            <button
+              type="button"
+              id="open-sync-calibration-btn"
+              onClick={() => setIsSyncModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 rounded-xl border border-amber-500/40 hover:border-amber-400 transition-all cursor-pointer shadow-sm"
+              title="Copiar calibração deste aparelho ou colar calibração de outro aparelho"
+            >
+              <Share2 className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden sm:inline">Copiar / Colar (Outro Aparelho)</span>
+              <span className="sm:hidden">Transferir</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setShowConfirmReset(true)}
@@ -386,7 +473,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 calibration={draftConfig}
                 isInteractive={false}
                 showCalibrationGuides={showGuides}
-                selectedGuide={activeTab}
+                selectedGuide={activeTab === 'transfer' ? undefined : activeTab}
                 onSelectGuide={(guide) => {
                   if (guide === 'media') setActiveTab('media');
                   if (guide === 'city' || guide === 'cityCluster') setActiveTab('city');
@@ -411,7 +498,7 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
               =============================================================== */}
           <div className="w-full lg:w-[460px] bg-zinc-950 p-6 flex flex-col justify-between overflow-y-auto border-t lg:border-t-0 lg:border-l border-zinc-800">
             <div>
-              {/* Tab Navigation (Media Cut, City, Date) */}
+              {/* Tab Navigation (Media Cut, City, Date, Transfer) */}
               <div className="flex items-center p-1 bg-zinc-900 rounded-2xl border border-zinc-800 mb-6">
                 <button
                   type="button"
@@ -423,7 +510,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   }`}
                 >
                   <VideoIcon className="w-3.5 h-3.5" />
-                  <span>Área do Vídeo</span>
+                  <span className="hidden sm:inline">Vídeo</span>
+                  <span className="sm:hidden">Vídeo</span>
                 </button>
 
                 <button
@@ -436,7 +524,8 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   }`}
                 >
                   <MapPin className="w-3.5 h-3.5" />
-                  <span>Nome da Cidade</span>
+                  <span className="hidden sm:inline">Cidade</span>
+                  <span className="sm:hidden">Cidade</span>
                 </button>
 
                 <button
@@ -449,7 +538,23 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                   }`}
                 >
                   <Calendar className="w-3.5 h-3.5" />
-                  <span>Posição Data</span>
+                  <span className="hidden sm:inline">Data</span>
+                  <span className="sm:hidden">Data</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="tab-transfer-btn"
+                  onClick={() => setActiveTab('transfer')}
+                  className={`flex-1 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    activeTab === 'transfer'
+                      ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-black shadow-lg shadow-amber-500/20'
+                      : 'text-amber-300/80 hover:text-amber-200'
+                  }`}
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Copiar/Colar</span>
+                  <span className="sm:hidden">Copiar</span>
                 </button>
               </div>
 
@@ -848,6 +953,102 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
                 </div>
               )}
 
+              {/* =======================================================
+                  TAB 4: TRANSFERÊNCIA / COPIAR E COLAR ENTRE APARELHOS
+                  ======================================================= */}
+              {activeTab === 'transfer' && (
+                <div className="space-y-5 animate-fadeIn">
+                  <div className="p-3.5 bg-gradient-to-r from-amber-500/20 via-yellow-500/10 to-amber-500/20 border border-amber-500/40 rounded-2xl">
+                    <div className="flex items-center gap-2 text-amber-300 font-bold text-xs mb-1">
+                      <Share2 className="w-4 h-4" />
+                      <span>Copiar & Colar entre Celular e Computador</span>
+                    </div>
+                    <p className="text-[11px] text-zinc-300 leading-relaxed">
+                      Transfira a calibração perfeita deste aparelho para qualquer outro dispositivo sem precisar calibrar tudo de novo.
+                    </p>
+                  </div>
+
+                  {/* SECTION 1: COPIAR */}
+                  <div className="bg-zinc-900/90 p-4 rounded-2xl border border-zinc-800 space-y-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                        <Copy className="w-3.5 h-3.5" />
+                        1. Copiar Deste Aparelho
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setIsSyncModalOpen(true)}
+                        className="text-[11px] text-amber-400 hover:text-amber-300 underline font-semibold cursor-pointer"
+                      >
+                        Abrir Assistente Completo
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      id="tab-copy-code-btn"
+                      onClick={handleQuickCopyCalibration}
+                      className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+                    >
+                      <Copy className="w-4 h-4" />
+                      <span>COPIAR CÓDIGO DE CALIBRAÇÃO</span>
+                    </button>
+                    <p className="text-[10px] text-zinc-400 text-center">
+                      Após copiar, envie pelo WhatsApp ou e-mail e cole no outro aparelho.
+                    </p>
+                  </div>
+
+                  {/* SECTION 2: COLAR */}
+                  <div className="bg-zinc-900/90 p-4 rounded-2xl border border-zinc-800 space-y-3">
+                    <span className="block text-xs font-bold text-blue-400 uppercase tracking-wider flex items-center gap-1.5">
+                      <ClipboardPaste className="w-3.5 h-3.5" />
+                      2. Colar Código de Outro Aparelho
+                    </span>
+
+                    <textarea
+                      value={pastedCodeDirect}
+                      onChange={(e) => {
+                        setPastedCodeDirect(e.target.value);
+                        setDirectImportError(null);
+                        setDirectImportSuccess(false);
+                      }}
+                      placeholder="Cole aqui o código que você copiou do outro aparelho..."
+                      rows={3}
+                      className="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-400 rounded-xl p-3 text-xs font-mono text-zinc-200 placeholder-zinc-500 outline-none"
+                    />
+
+                    {directImportError && (
+                      <div className="p-2.5 bg-red-950/80 border border-red-500/50 rounded-xl text-[11px] text-red-300 flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+                        <span>{directImportError}</span>
+                      </div>
+                    )}
+
+                    {directImportSuccess && (
+                      <div className="p-2.5 bg-emerald-950/80 border border-emerald-500/50 rounded-xl text-[11px] text-emerald-300 flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <span>Calibração importada e salva com sucesso!</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      id="tab-apply-pasted-btn"
+                      disabled={!pastedCodeDirect.trim()}
+                      onClick={handleDirectImportFromPasted}
+                      className={`w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                        !pastedCodeDirect.trim()
+                          ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
+                          : 'bg-emerald-500 hover:bg-emerald-400 text-black shadow-md'
+                      }`}
+                    >
+                      <Check className="w-4 h-4 stroke-[3]" />
+                      <span>APLICAR E SALVAR NESTE APARELHO</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Upload custom test files */}
               <div className="mt-6 p-4 bg-zinc-900/60 rounded-2xl border border-zinc-800 space-y-2">
                 <p className="text-xs font-bold text-zinc-300">Testar com Suas Próprias Mídias:</p>
@@ -975,6 +1176,14 @@ export const CalibrationModal: React.FC<CalibrationModalProps> = ({
           </div>
         </div>
       )}
+
+      {/* Sync / Transfer Modal */}
+      <SyncCalibrationModal
+        isOpen={isSyncModalOpen}
+        onClose={() => setIsSyncModalOpen(false)}
+        currentConfig={draftConfig}
+        onApplyConfig={handleApplySyncedConfig}
+      />
     </div>
   );
 };

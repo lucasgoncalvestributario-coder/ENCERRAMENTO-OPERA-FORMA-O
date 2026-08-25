@@ -16,6 +16,7 @@ import { ProcessingModal } from './components/ProcessingModal';
 import { ExportResultModal } from './components/ExportResultModal';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { CalibrationModal } from './components/CalibrationModal';
+import { SyncCalibrationModal } from './components/SyncCalibrationModal';
 import { MediaFramingModal } from './components/MediaFramingModal';
 import { SampleMediaTester } from './components/SampleMediaTester';
 import { exportEncerramentoImage, exportEncerramentoVideo } from './utils/exportEngine';
@@ -35,12 +36,14 @@ import {
   FileImage,
   Sliders,
   Crop,
+  Share2,
 } from 'lucide-react';
 
 export default function App() {
   // Calibration state (Central Global Template Config)
   const [calibrationConfig, setCalibrationConfig] = useState<TemplateCalibrationConfig>(DEFAULT_CALIBRATION_CONFIG);
   const [isCalibrationOpen, setIsCalibrationOpen] = useState(false);
+  const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isFramingModalOpen, setIsFramingModalOpen] = useState(false);
 
   // State: Cities & History
@@ -349,6 +352,19 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            {/* Sync / Transfer Calibration Button */}
+            <button
+              type="button"
+              id="header-sync-calibration-btn"
+              onClick={() => setIsSyncModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 hover:border-amber-400/60 text-zinc-300 hover:text-amber-300 font-bold text-xs transition-all cursor-pointer shadow-sm"
+              title="Copiar calibração deste aparelho ou colar calibração de outro aparelho"
+            >
+              <Share2 className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden lg:inline">Copiar / Colar Calibração</span>
+              <span className="lg:hidden hidden sm:inline">Transferir</span>
+            </button>
+
             {/* Admin Calibration Button */}
             <button
               type="button"
@@ -675,6 +691,14 @@ export default function App() {
         currentConfig={calibrationConfig}
         onSaveCalibration={handleSaveCalibration}
         onResetToDefault={handleResetCalibration}
+      />
+
+      {/* Sync / Transfer Modal */}
+      <SyncCalibrationModal
+        isOpen={isSyncModalOpen}
+        onClose={() => setIsSyncModalOpen(false)}
+        currentConfig={calibrationConfig}
+        onApplyConfig={handleSaveCalibration}
       />
 
       {/* City Selector Modal */}

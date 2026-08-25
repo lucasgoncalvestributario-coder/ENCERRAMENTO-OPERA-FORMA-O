@@ -196,6 +196,49 @@ export async function saveGlobalCalibration(config: TemplateCalibrationConfig): 
 }
 
 /**
+ * Export calibration config to a clean, copyable string
+ */
+export function exportCalibrationToString(config: TemplateCalibrationConfig): string {
+  const sanitized = sanitizeCalibrationConfig(config);
+  return JSON.stringify(sanitized, null, 2);
+}
+
+/**
+ * Import and validate calibration config from a pasted string (JSON or Base64)
+ */
+export function importCalibrationFromString(rawInput: string): TemplateCalibrationConfig {
+  const trimmed = rawInput.trim();
+  if (!trimmed) {
+    throw new Error('Código de calibração vazio. Por favor, cole um código válido.');
+  }
+
+  let parsed: any;
+  try {
+    // Try raw JSON
+    parsed = JSON.parse(trimmed);
+  } catch (err1) {
+    try {
+      // Try base64 decoded
+      const decoded = atob(trimmed.replace(/^OPERA-CALIB:/i, ''));
+      parsed = JSON.parse(decoded);
+    } catch (err2) {
+      throw new Error('Formato inválido. Certifique-se de colar o código de calibração completo copiado do outro aparelho.');
+    }
+  }
+
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Formato inválido. O conteúdo colado não contém uma configuração de calibração.');
+  }
+
+  // Ensure essential structure exists
+  if (!parsed.media && !parsed.city && !parsed.cityCluster && !parsed.location && !parsed.date) {
+    throw new Error('O código não contém parâmetros válidos de calibração da Ópera Formação.');
+  }
+
+  return sanitizeCalibrationConfig(parsed);
+}
+
+/**
  * Reset calibration configuration to factory default
  */
 export async function resetGlobalCalibration(): Promise<TemplateCalibrationConfig> {
