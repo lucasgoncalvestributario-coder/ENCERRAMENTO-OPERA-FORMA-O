@@ -7,7 +7,7 @@ import {
   saveGlobalCalibration,
   resetGlobalCalibration,
 } from './data/templateConfig';
-import { loadAllCities, saveNewCity, loadHistory, saveToHistory, deleteHistoryItem } from './utils/storage';
+import { loadAllCities, saveNewCity, deleteCity, loadHistory, saveToHistory, deleteHistoryItem } from './utils/storage';
 import { formatToDisplayDate } from './utils/dateFormatter';
 import { OperaLogo } from './components/OperaLogo';
 import { TemplateArtCanvas } from './components/TemplateArtCanvas';
@@ -186,6 +186,17 @@ export default function App() {
     setCities(updated);
     setSelectedCity(created);
     return created;
+  };
+
+  // Delete city
+  const handleDeleteCity = (cityId: string) => {
+    const updated = deleteCity(cityId);
+    setCities(updated);
+    if (selectedCity?.id === cityId) {
+      if (updated.length > 0) {
+        setSelectedCity(updated[0]);
+      }
+    }
   };
 
   // Handle Export / Generation (Respects Calibration)
@@ -677,6 +688,7 @@ export default function App() {
           setIsCityModalOpen(false);
         }}
         onAddNewCity={handleAddNewCity}
+        onDeleteCity={handleDeleteCity}
       />
 
       {/* Processing Animation Modal */}
