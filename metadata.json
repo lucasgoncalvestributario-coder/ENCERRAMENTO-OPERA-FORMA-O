@@ -1,0 +1,6 @@
+{
+  "name": "ENCERRAMENTO OPERA",
+  "description": "Aplicativo profissional de encerramento de turmas da Opera Formação para geração de fotos e vídeos em alta resolução.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

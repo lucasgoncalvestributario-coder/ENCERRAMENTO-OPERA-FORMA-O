@@ -1,0 +1,56 @@
+{
+  "version": 6,
+  "updatedAt": "2026-08-25T18:40:00.000Z",
+  "template": {
+    "originalWidth": 1080,
+    "originalHeight": 1350,
+    "imageUrl": "https://i.ibb.co/mVLC9m23/Gemini-Generated-Image-mtgzibmtgzibmtgz.jpg"
+  },
+  "date": {
+    "leftPercent": 2.8,
+    "topPercent": 3.6,
+    "widthPercent": 19.5,
+    "heightPercent": 4.8,
+    "fontSize": 26,
+    "fontWeight": "900",
+    "letterSpacing": 1.2,
+    "textAlign": "center"
+  },
+  "city": {
+    "xPercent": 50.0,
+    "yPercent": 82.5,
+    "fontSize": 26,
+    "fontWeight": "900",
+    "letterSpacing": 1.5,
+    "textColor": "#fef08a",
+    "textAlign": "center",
+    "showBackground": true,
+    "bgPaddingX": 24,
+    "bgPaddingY": 8,
+    "bgBorderRadius": 999
+  },
+  "cityCluster": {
+    "xPercent": 50.0,
+    "yPercent": 82.5,
+    "fontSize": 26,
+    "fontWeight": "900",
+    "letterSpacing": 1.5,
+    "textColor": "#fef08a",
+    "textAlign": "center",
+    "showBackground": true,
+    "bgPaddingX": 24,
+    "bgPaddingY": 8,
+    "bgBorderRadius": 999
+  },
+  "media": {
+    "topPercent": 32.0,
+    "bottomPercent": 76.5,
+    "leftPercent": 6.8,
+    "rightPercent": 93.2,
+    "widthPercent": 86.4,
+    "heightPercent": 44.5,
+    "borderRadiusPercent": 2.8,
+    "safetyMarginPx": 0,
+    "defaultZoom": 1
+  }
+}
